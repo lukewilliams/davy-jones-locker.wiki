@@ -56,13 +56,58 @@ FROM dataingest1_data
 GROUP BY region
 ```
 
-A node with several tables (a workbook's sheets, a SQLite file's tables) is
-wired in as a group of that name instead, with a table per sheet:
-`dataingest1_data.sheet1`. Table names are the sheet or table names made
-into identifiers: lower case, with anything but letters and digits as `_`
-(`Q1 Sales` becomes `q1_sales`).
-
 A node sees only what's wired into it. Wire in whatever it needs.
+
+### Workbooks and other files with several tables
+
+An Excel workbook becomes a table per sheet, and a SQLite file a table per
+table. Such a node is wired in as a group, not a table: name the table you
+want as `<reference name>.<table>`. That's so even for a workbook with only
+one sheet.
+
+**Table names** are the sheet (or table) names, tidied into names code can
+use: lower case, with each run of spaces and punctuation as one `_`.
+
+| Sheet | Table |
+|---|---|
+| `Sheet1` | `sheet1` |
+| `Q1 Sales` | `q1_sales` |
+| `Costs (£)` | `costs` |
+| `2024` | `_2024` (a name can't start with a digit) |
+| `Sales` and `SALES` | `sales` and `sales1` (numbered once a name's taken) |
+| `!!!` | `table` (nothing left) |
+
+To see them, select the DataIngest node: Manage lists the first few under its
+ID ("Downstream nodes reference this node's tables as …"). In the Data panel,
+each sheet is a tab, and hovering one whose name was changed shows the name
+to use.
+
+**The same name everywhere**, with `dataingest1` holding a workbook with a
+sheet called `Q1 Sales`:
+
+| In | Write |
+|---|---|
+| SQL | `SELECT * FROM dataingest1_data.q1_sales` |
+| Python | `dataingest1_data.q1_sales` (a DataFrame) |
+| JavaScript | `dataingest1_data.q1_sales` (an array of rows) |
+| DataExport's Input | `dataingest1_data.q1_sales`, or pick it with Alt+Down |
+
+In SQL, `dataingest1_data` on its own isn't a table, so
+`SELECT * FROM dataingest1_data` fails: name a sheet. You can join sheets
+like any tables:
+
+```sql
+SELECT o.*, c.region
+FROM dataingest1_data.orders AS o
+JOIN dataingest1_data.customers AS c USING (customer_id)
+```
+
+With an Output Name, the start changes too: `sales_book` gives
+`dataingest1_sales_book.q1_sales`. In Python, a sheet whose name is a Python
+keyword (`Class`, say) needs `getattr(dataingest1_data, "class")`.
+
+The names are set when the file is read. Rename a sheet and choose the file
+again, and its table is renamed too, so update the code that names it.
 
 ## DataIngest
 
