@@ -1,0 +1,103 @@
+The editor is one window: a canvas you can pan and zoom, with panels docked
+around its edges. The app's name is top left, and the server's status is
+bottom left.
+
+## The canvas
+
+Drag empty canvas to pan, and scroll to zoom (from a quarter size to double).
+The panels stay where they are while the canvas moves.
+
+**Adding a node**, three ways:
+
+- Right-click the canvas and choose one from **Nodes**. It lands where you
+  clicked.
+- Drag a card from the **Library** panel (L) onto the canvas.
+- Drag a wire out of a node's output pin and drop it on empty canvas. The
+  same menu opens, and the node you choose arrives already wired in.
+
+**Wiring:** drag from an output pin (right side) to an input pin (left
+side). Wires only go downstream: you can't wire a node back into anything it
+depends on.
+
+**Selecting:** click a node or a wire. One thing is selected at a time, and
+clicking the canvas deselects it. The **Manage** panel shows the selected
+node.
+
+**Deleting:** press Delete or Backspace, or right-click and choose Delete. A
+node takes its wires with it. Ctrl+Z (Cmd+Z on a Mac) undoes deletions, most
+recent first. Deleting is the only edit that can be undone, so take care
+editing code.
+
+**Naming:** every node has an ID, like `sqlnode1`, which other nodes use to
+read its output (see [Nodes](Nodes#reading-another-nodes-output)). Give a
+node a Name in Manage and, as long as its ID is still the one it was given,
+the ID follows the name: `Sales 2024` becomes `sales_2024`. After that the ID
+stays put unless you edit it yourself. Wires follow a changed ID, but code in
+other nodes that names the old one doesn't, so update that by hand.
+
+## The panels
+
+| Key | Panel | Where | What |
+|---|---|---|---|
+| T | **Terminal** | left | the selected node's output: what a script printed, or why it failed |
+| L | **Library** | left | a card for every kind of node, by category, to drag onto the canvas |
+| G | **Flowgraphs** | left | **Execute Graph**: runs every node with Auto Run on |
+| D | **Data** | bottom | the selected node's output table, 100 rows a page (a tab per table when it has several) |
+| M | **Manage** | right | the selected node's properties, its code, and **Run** |
+
+Only Manage is open to start with. The others wait as **rails**: their titles,
+on the window's edge. Click a rail or a panel's title, or press its key, to
+open or close it. If another panel covers it, the first click brings it to
+the front instead.
+
+Panels are **linked** to start with: they share the window, and each resizes
+from the edge facing the canvas. Click a panel's link button (or press
+Ctrl+Space while it's active) to **unlink** it. It then floats: drag its title
+to move it, and any edge or corner to resize it. It remembers where it
+floated, for next time.
+
+Ctrl+Space with no panel active (click the canvas first) hides every panel,
+to give the canvas the whole window. Press it again to bring them back.
+
+Right-click a panel's title or rail for its menu. Right-click the canvas and
+choose **Panels** to reach any of them.
+
+(The Terminal was called the Console before SEAMONSTER 0.2, and its key was C.)
+
+## The status bar
+
+Bottom left says whether a server is there:
+
+- **LIVE · connected to server** (green): the app's engine is reachable, so
+  Python nodes, and SQL over the server's database, can run.
+- **backend not available, client execution only** (blue): everything that
+  can still runs in your browser. Nodes that need the server say so.
+
+When its dot is blinking, something in your graph will send data to the
+server. See [Where Your Data Goes](Where-Your-Data-Goes).
+
+## Keys
+
+The window needs focus for these, so click inside it first. They're ignored
+while you're typing in a field, and single letters are ignored with Ctrl, Cmd
+or Alt held.
+
+| Key | Does |
+|---|---|
+| T, L, G, D, M | open, bring forward or close that panel |
+| Ctrl+Space | unlink or re-link the active panel; with none active, hide or restore all panels |
+| Delete, Backspace | delete the selected node or wire |
+| Ctrl+Z / Cmd+Z | undo the last deletion |
+| Ctrl+Enter | in a node's SQL or code: run it (Python and JavaScript save first) |
+| Enter | in a field: commit it. In the Assistant field: send the request (Shift+Enter for a new line) |
+| Alt+Down | in DataExport's Input field: choose from the nodes wired in |
+
+## What's kept
+
+An app built on DAVY JONES' LOCKER keeps your open graph in your browser as
+you edit, with where you'd panned and zoomed to. Files you've read in with
+DataIngest are kept too (as tables, not the original file). Another browser,
+or a private window, starts empty.
+
+What isn't kept is run state. When you open a graph, every node starts as not
+run, with no output, until you run it again.

@@ -1,0 +1,132 @@
+Problems people have hit, and what fixed them. Not here?
+[Open an issue](https://github.com/lukewilliams/davy-jones-locker/issues)
+with what you did, what happened, and your OS and browser.
+
+## In the editor
+
+**The keys (T, L, D, M, G, Delete) do nothing.**
+The window needs focus: click the canvas first. Keys are also ignored while
+you're typing in a field, and with Ctrl, Cmd or Alt held.
+
+**A node says "Backend not available."**
+It runs on the server (a Python node, or SQL reading a table that isn't wired
+in), and the app can't reach one. If you meant it to run in your browser,
+check Manage: it names the tables it's looking for on the server. A typo in a
+table name counts. See [Where Your Data Goes](Where-Your-Data-Goes#sql-decides-for-itself).
+
+**"… nodes can't run yet."**
+That kind is a placeholder so far. [Nodes](Nodes#the-kinds) lists the kinds
+that run.
+
+**A node is Stale.**
+Something that affects its output changed since it ran: its code, file or
+settings, a wire into it, or a node upstream. Run it again.
+
+**Every node is back to not run after reloading.**
+That's by design: run state isn't kept, only the graph. Run it again, or use
+Execute Graph (G) to run every node with Auto Run on.
+
+**My Python library isn't there.**
+Scripts can import only what the server has installed. Ask whoever runs it,
+or see [Running the Engine](Running-the-Engine#python-libraries).
+
+**Code that named a node stopped working after I renamed it.**
+Wires follow a changed ID, but code doesn't. Update the reference name
+(`<id>_data`) in the nodes downstream.
+
+## Building an app
+
+**"Unknown menu item type" when right-clicking.**
+The menu's item types are registered when SEAMONSTER is imported, so a
+bundler that treats SEAMONSTER as free of side effects drops them. Don't mark
+it `sideEffects: false` in your bundler's settings. Two copies of SEAMONSTER
+cause it too: each keeps its own registry (below). Right-click the canvas
+after a build to check.
+
+**Menus, the graph or panels act strangely after linking the packages from a folder.**
+With `file:` dependencies, you can end up with two copies of Vue or of
+SEAMONSTER. Add them to Vite's `resolve.dedupe`:
+
+```js
+resolve: {
+  dedupe: ['vue', 'reka-ui', '@vue-flow/core', '@vue-flow/background', 'seamonster', 'davy-jones-locker'],
+},
+```
+
+**My change to SEAMONSTER doesn't show in my app.**
+Apps use each package's built `dist/`. Run `npm run build` in `seamonster/`,
+then in `davy-jones-locker/app/`, then your app.
+
+**The status bar stays blue with the engine running.**
+The browser reaches the engine through your app's address, at
+`/engines/<service>`, so something has to pass that on (see
+[Running the Engine](Running-the-Engine#2-point-your-app-at-it)). Open
+`/engines/engine/health` on your app's address: it should answer
+`{"status": "ok", ...}`.
+
+## The engine
+
+**My `.env` change had no effect.**
+`docker compose restart` doesn't read `.env` again. Recreate the container:
+`docker compose -f davy-jones-locker/compose.yaml up -d --force-recreate engine`.
+
+**Saved graphs and stored files answer 503.**
+There's no database, or the engine can't reach it. Set `DATABASE_URL` and
+check the database is up. With engine-shared, uncomment the `shared` network
+lines in `compose.yaml` so the engine can reach it.
+
+**Postgres won't start: port 5432 is in use.**
+Something else already has it, usually another Postgres. Set
+`POSTGRES_PORT` in engine-shared's `.env` to a free port. The engine is
+unaffected: it reaches Postgres over Docker's network, not that port.
+
+**I changed the database passwords in `.env` and now nothing connects.**
+The passwords are set only when the database is first made. Change them with
+`ALTER ROLE`, or start over with
+`docker compose -f davy-jones-locker/engine-shared/compose.yaml down -v`
+(which deletes its data).
+
+**A SQL node can't read my table.**
+The reader role reads schema `public` only, and only tables it's been granted.
+Tables made by the owner or the superuser are granted automatically; for
+anyone else's, `GRANT SELECT ON <table> TO engine_reader`.
+
+**The build fails building my app's engine on the framework's image.**
+Compose needs the Buildx plugin: without it, it falls back to an older
+builder that can't build one image on another this way. Install Buildx
+(`docker buildx version` checks).
+
+**Python runs fail one after another with a process or resource error.**
+The runner needs an init as its first process (`init: true` in
+`compose.yaml`), or exited processes pile up until they fill its process
+limit. Keep it if you copied the compose file.
+
+**The assistant answers with a 403 (`key_model_access_denied`).**
+The LiteLLM key isn't allowed the model in `ASSIST_MODEL`. `GET /models` on
+the proxy, with the key, lists the ones it is.
+
+**The assistant field doesn't appear.**
+It needs all three of `LITELLM_BASE_URL`, `LITELLM_API_KEY` and
+`ASSIST_MODEL` set on the engine, and the app connected to it (green).
+
+## Docker on Windows through WSL
+
+If the Docker engine runs inside WSL and the `docker` CLI on Windows (over
+`DOCKER_HOST=tcp://127.0.0.1:2375`):
+
+- **Compose and Buildx** need installing as CLI plugins, in
+  `%USERPROFILE%\.docker\cli-plugins`.
+- **Bind mounts don't work**, since paths on Windows mean nothing to the
+  engine in WSL. The images copy their files in instead, so the compose files
+  work as they are.
+- **`docker exec` shows no output** over TCP. Run it inside WSL instead.
+- **Don't stop things by killing whatever holds a port.** On Windows,
+  `wslrelay.exe` holds every port WSL forwards, and killing it cuts all of
+  them off until WSL restarts. Stop containers through Docker.
+
+## Running the engine without Docker
+
+**Python scripts aren't memory-limited on macOS.** macOS refuses the limit,
+so the runner skips it. On Windows no process limits apply at all. That's
+expected: outside Docker is for development only. In the Linux container
+every limit applies, and a run fails rather than go without one.
