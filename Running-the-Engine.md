@@ -189,10 +189,16 @@ app = create_app(title="engine-myapp")
 ```
 
 ```dockerfile
-FROM davy-jones-locker-engine
+FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.2.1
 COPY main.py ./
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3000"]
 ```
+
+The framework's images are published for each release, tagged with its
+version: `ghcr.io/lukewilliams/davy-jones-locker-engine`, `-runner` (the
+Python sandbox) and `-node-worker`. Name the version you build on; there's no
+`latest`. Or build them yourself from `davy-jones-locker/engine/`, as
+`compose.yaml` does.
 
 Copy `compose.yaml` into your app and rename its services
 (`engine-myapp`, `engine-myapp-runner`). The service name is part of the

@@ -119,7 +119,7 @@ when the node runs:
 | CSV, TSV | one table |
 | JSON | one table |
 | GeoJSON | one table: a column per property, and the geometry as GeoJSON text |
-| Parquet | one table |
+| Parquet | one table. A GeoParquet file keeps its geometry's CRS |
 | Excel (.xlsx) | a table per sheet. The first row is the column names; values, not formulas |
 | SQLite | a table per table |
 
@@ -194,7 +194,8 @@ Writes a node wired into it to a file, which your browser downloads:
 
 | File Type | Notes |
 |---|---|
-| CSV, TSV, JSON, Parquet | one table |
+| CSV, TSV, JSON | one table |
+| Parquet | one table. Geometry that came with its CRS (from a node the server runs, or a GeoParquet file) is written as GeoParquet, CRS included |
 | GeoJSON | needs a `geometry` column (GeoJSON text) |
 | Excel (.xlsx) | one table |
 | SQLite | every table the input has |
