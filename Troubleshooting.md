@@ -26,6 +26,35 @@ settings, a wire into it, or a node upstream. Run it again.
 That's by design: run state isn't kept, only the graph. Run it again, or use
 Execute Graph (G) to run every node with Auto Run on.
 
+**A node says "…: wire a node into this input first."**
+That kind needs something in one of its named input pins (the hollow red
+ring on its left). Wire a node into it. Hover the pin to see what it wants.
+
+**A SQL node shows a `!`, and the Terminal an amber warning.**
+Its spatial SQL ran, but probably doesn't mean what it says: measuring in
+degrees, dropping a datum shift, a target with no datum, or flipped
+coordinates. [Nodes](Nodes#geometry) says what each means and what to do.
+
+**SQL fails with "stoi: no conversion".**
+The browser's spatial functions can't use `OGC:CRS84`. Use `EPSG:4326`
+instead: in Flow's longitude-first order they're the same coordinates.
+
+**A GeoPackage won't read: "This GeoPackage has no feature counts".**
+The browser reads a GeoPackage only with GDAL's feature counts in it. Save
+it again with QGIS or `ogr2ogr`, which add them, and choose it again.
+
+**A KML I exported comes back with only names and descriptions.**
+The browser's KML reader skips each placemark's other fields
+(ExtendedData). Export to GeoPackage or GeoParquet to keep every field.
+
+**DataExport refuses a shapefile: "A shapefile holds one kind of geometry".**
+A shapefile can hold points, lines or polygons, not a mix, and one geometry
+column. Split them with SQL nodes first, or export to GeoPackage.
+
+**DataExport refuses GeoJSON or KML: "The CRS of … isn't known".**
+Both formats are longitude and latitude, so the geometry is transformed, and
+that needs its CRS. Set it in SQL with `ST_SetCRS(geometry, 'EPSG:…')`.
+
 **My Python library isn't there.**
 Scripts can import only what the server has installed. Ask whoever runs it,
 or see [Running the Engine](Running-the-Engine#python-libraries).
@@ -57,6 +86,12 @@ resolve: {
 Apps use each package's built `dist/`. Run `npm run build` in `seamonster/`,
 then in `davy-jones-locker/app/`, then your app.
 
+**"This query needs DuckDB's spatial extension, which isn't at …".**
+Your app doesn't serve the extension, or not at that address. See
+[Running the Engine](Running-the-Engine#2-point-your-app-at-it): the
+`davy-jones-locker-extensions` command fetches it, and a missing file should
+be a 404, not your app's page.
+
 **The status bar stays blue with the engine running.**
 The browser reaches the engine through your app's address, at
 `/engines/<service>`, so something has to pass that on (see
@@ -65,6 +100,16 @@ The browser reaches the engine through your app's address, at
 `{"status": "ok", ...}`.
 
 ## The engine
+
+**The engine won't start: "IS_LOCAL isn't true, so this engine counts as deployed…".**
+There's no sign-in yet, so the engine runs only for local development. Set
+`IS_LOCAL=true` in the `.env` beside your compose file (or the environment,
+without Docker) and start it again. See
+[Running the Engine](Running-the-Engine#1-start-it).
+
+**Compose stops with "refers to undefined network outside-…".**
+`IS_LOCAL` must be exactly `true` or `false` (lower case): compose builds
+the node worker's network name from it.
 
 **My `.env` change had no effect.**
 `docker compose restart` doesn't read `.env` again. Recreate the container:

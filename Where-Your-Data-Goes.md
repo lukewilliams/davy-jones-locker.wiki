@@ -73,6 +73,11 @@ What the server does with your data (see the [Security Model](Security-Model)):
 - It uses it for the one run it came with, in memory, and doesn't keep it.
 - Python runs in a separate sandbox that can't reach the network or the
   server's credentials, and everything it made is deleted afterwards.
+- Node kinds an app adds (beyond the built-in ones) run in a worker of their
+  own, without the server's credentials. While the server is in local
+  development mode (LOCAL in the status bar), they can reach the internet,
+  so a kind that calls a web service can send that service what you give
+  it: its settings and what's wired into it. Python nodes can't.
 - The assistant's key stays on the server. Your requests and the model's
   answers aren't logged, only their size and how long they took.
 

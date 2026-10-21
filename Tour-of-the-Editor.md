@@ -40,9 +40,9 @@ other nodes that names the old one doesn't, so update that by hand.
 | Key | Panel | Where | What |
 |---|---|---|---|
 | T | **Terminal** | left | the selected node's output: what a script printed, or why it failed |
-| L | **Library** | left | a card for every kind of node, by category, to drag onto the canvas |
+| L | **Library** | left | a card for every kind of node, by category, to drag onto the canvas. Hover a card to see what that kind does |
 | G | **Flowgraphs** | left | **Execute Graph**: runs every node with Auto Run on |
-| D | **Data** | bottom | the selected node's output table, 100 rows a page (a tab per table when it has several) |
+| D | **Data** | bottom | the selected node's output table, 100 rows a page (a tab per table when it has several). A geometry column's header gives its types and CRS (`POLYGON · EPSG:7855`), and how many are invalid or empty; each cell its type and its area or length (`POLYGON · 1.75 ha`), with the shape as WKT when you hover it |
 | M | **Manage** | right | the selected node's properties, its code, and **Run** |
 
 Only Manage is open to start with. The others wait as **rails**: their titles,
@@ -69,7 +69,10 @@ choose **Panels** to reach any of them.
 Bottom left says whether a server is there:
 
 - **LIVE · connected to server** (green): the app's engine is reachable, so
-  Python nodes, and SQL over the server's database, can run.
+  Python nodes, and SQL over the server's database, can run. **· LOCAL**
+  after its address means the engine is running for local development: it
+  signs no one in, and node kinds that run on it can reach the internet.
+  The Terminal says so too when it connects.
 - **backend not available, client execution only** (blue): everything that
   can still runs in your browser. Nodes that need the server say so.
 

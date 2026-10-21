@@ -24,9 +24,9 @@ It's two products, each built on the one before:
 [README's Getting started](https://github.com/lukewilliams/davy-jones-locker#getting-started),
 then [Running the Engine](Running-the-Engine) for Python and database SQL.
 
-**You're running an engine for other people:** read the
-[Security Model](Security-Model) first. There's no sign-in yet, so the engine
-must stay off the public internet.
+**You're running an engine:** read the [Security Model](Security-Model)
+first. There's no sign-in yet, so the engine runs only for local development
+(`IS_LOCAL=true`), on your own machine: it won't start otherwise.
 
 **Something's not working:** [Troubleshooting](Troubleshooting).
 

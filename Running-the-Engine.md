@@ -7,23 +7,36 @@ containers:
 - **the runner**: the sandbox Python scripts run in. It holds no secrets and
   can reach nothing but the engine.
 
+and a third once your app has node kinds of its own: **the node worker**,
+which runs them (the engine README's "The app's node kinds").
+
 Every setting is in the
 [engine README](https://github.com/lukewilliams/davy-jones-locker/blob/main/davy-jones-locker/engine/README.md)
 and the `.env.example` files. This page walks through setting it up.
 
-> **There's no sign-in yet.** Anyone who can reach the engine can use it,
-> including the assistant's budget. Run it on your own machine or a private
-> network only. See the [Security Model](Security-Model).
+> **There's no sign-in yet, so the engine runs only for local development.**
+> It starts only with `IS_LOCAL=true`, and then anyone who can reach it can
+> use it, including the assistant's budget, and your node kinds can reach
+> the internet. Run it on your own machine only. See the
+> [Security Model](Security-Model).
 
 ## 1. Start it
 
 You need Docker with Compose and Buildx. From a clone of the repo:
 
 ```
+cp davy-jones-locker/.env.example davy-jones-locker/.env
 cp davy-jones-locker/engine/.env.example davy-jones-locker/engine/.env
 cp davy-jones-locker/engine/runner.env.example davy-jones-locker/engine/runner.env
 docker compose -f davy-jones-locker/compose.yaml up -d --build
 ```
+
+The first file is compose's own: it holds `IS_LOCAL=true`, which compose
+passes to the engine and uses to give the node worker its way out. It must
+be exactly `true` or `false`; anything else stops compose with "undefined
+network outside-…". Without it the engine refuses to start: a deployed
+engine needs sign-in, which doesn't exist yet. (Running the engine without
+Docker, set `IS_LOCAL=true` in the environment.)
 
 Check it answers:
 
@@ -31,8 +44,9 @@ Check it answers:
 curl http://localhost:9001/health
 ```
 
-It answers `{"status": "ok", ...}`. As it is, it runs Python nodes; the next
-steps add a database for SQL and the AI assistant.
+It answers `{"status": "ok", "local": true, ...}`, and logs a warning that
+it's in local development. As it is, it runs Python nodes; the next steps
+add a database for SQL and the AI assistant.
 
 After editing `.env`, recreate the engine so it reads the file again
 (`restart` doesn't):
@@ -75,8 +89,28 @@ location /engines/engine/ {
 }
 ```
 
-The status bar, bottom left, turns green ("LIVE · connected to server") once
-the app can reach it.
+The status bar, bottom left, turns green ("LIVE · connected to server … ·
+LOCAL") once the app can reach it.
+
+**Serve DuckDB's spatial extension** too, from your app: geo files and
+spatial SQL need it, and it's 24 MB (6 MB gzipped), so the app serves it
+rather than every browser fetching it from DuckDB. The shell's package has a
+command that fetches it into a folder; with Vite, run it before `dev` and
+`build` in your app's `package.json`:
+
+```json
+"scripts": {
+  "extensions": "davy-jones-locker-extensions public/duckdb-extensions",
+  "predev": "npm run extensions",
+  "prebuild": "npm run extensions"
+}
+```
+
+and leave `public/duckdb-extensions/` out of git. Serve the `.gz` copies if
+your server can, and a missing file as a 404 rather than your app's page
+(the [shell README's "DuckDB's extensions"](https://github.com/lukewilliams/davy-jones-locker/blob/main/davy-jones-locker/README.md#duckdbs-extensions)
+has an nginx block). Without it everything else works, and a geo file or a
+spatial query says where it looked for the extension.
 
 ## 3. Add a database
 
@@ -157,6 +191,15 @@ more. Nothing is installed while a script runs. To add a library:
    docker compose -f davy-jones-locker/compose.yaml up -d --build
    ```
 
+**Geo libraries.** Where the runner has geopandas, a Python node's inputs
+with geometry are GeoDataFrames with their CRS, and a GeoDataFrame it
+returns keeps its geometry and CRS downstream. The framework's runner
+doesn't include it: your app adds geopandas (with shapely, pyproj and
+pyogrio) in a runner image built on the framework's, with a
+`requirements.txt` of its own, and copies its `requirements.in` into the
+engine's image with `RUNNER_PACKAGES_FILE` naming it, so the assistant knows
+too. The engine README's "Python and geometry" has the Dockerfile.
+
 ## Limits
 
 The defaults are in the `.env.example` files. The ones you're most likely to
@@ -189,7 +232,7 @@ app = create_app(title="engine-myapp")
 ```
 
 ```dockerfile
-FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.2.1
+FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.3.0
 COPY main.py ./
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3000"]
 ```

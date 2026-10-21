@@ -9,17 +9,24 @@ has what's in scope.
 
 ## Not done yet: sign-in
 
-**The engine has no sign-in.** Anyone who can reach it can:
+**The engine has no sign-in, so it runs only for local development.** It
+starts only with `IS_LOCAL=true` (see
+[Running the Engine](Running-the-Engine#1-start-it)); without it, it counts
+as deployed, which needs sign-in, and refuses to start. With it, it says so:
+a warning in its log, `"local": true` from `/health`, and LOCAL in the app's
+status bar.
+
+In local development, anyone who can reach the engine can:
 
 - run Python and SQL on it, and so read whatever the reader role can read in
   your database
 - use its AI assistant, and so spend its LiteLLM key's budget
+- run the app's own node kinds, which can reach the internet (below)
 
-A Python script can reach the engine from inside the sandbox too, so every
-endpoint is open to scripts as well.
+The engine refuses every request from its own sandboxes (the runner and the
+node worker), so code running there can't use it.
 
-Until sign-in exists, run the engine only where you trust everyone who can
-reach it: your own machine, or a private network. Don't put it on the
+Run it on your own machine. Don't put it on a network others use, or on the
 internet, even behind an unguessable address.
 
 ## The browser
@@ -54,6 +61,10 @@ A SQL node that reads your database runs on the engine, in DuckDB:
   `postgres_scan()` connecting somewhere else by connection string.
 - **Limited.** Queries stop after `QUERY_TIMEOUT_SECONDS`, within
   `QUERY_MEMORY_LIMIT`.
+- **No file readers.** DuckDB's spatial extension is loaded, but its readers
+  (`ST_Read`, `ST_Read_Meta`, `ST_ReadOSM`, `ST_ReadSHP`, `shapefile_meta`)
+  are refused, and the lockdown would refuse their files, URLs and network
+  drivers anyway. Files are read in the browser, by DataIngest.
 
 ## Python in the runner
 
@@ -70,9 +81,25 @@ The runner does, in its own container:
 | **One at a time** | runs in one container share a user, so could see each other's files: it runs one at a time, and scales with replicas |
 | **Fixed libraries** | scripts get what `requirements.in` lists, pinned and hash-checked at build. Nothing installs at run time |
 
+It has no way out whether or not the engine is in local development.
+
 In the Linux container, a run fails rather than go without a limit the system
 refused. Run outside Docker (for development) and there's no container, and
 on macOS and Windows some process limits can't be applied.
+
+## The app's node kinds
+
+An app can add node kinds of its own, written in Python. Their code is the
+app's, but it parses what users send (files, other nodes' tables), so it
+never runs in the engine: a node worker runs it, in a container like the
+runner's, with no secrets, a read-only filesystem and no capabilities. Each
+run is a process of its own, stopped at its kind's time limit.
+
+**Network:** in local development (`IS_LOCAL=true`), the app's compose file
+gives the node worker a way out to the internet, so kinds can call web
+services, with no list of allowed hosts. Otherwise it has none. Once there's
+sign-in, a deployed worker will get its way out through a proxy, to hosts
+the engine's settings allow.
 
 ## Secrets
 
@@ -85,7 +112,8 @@ on macOS and Windows some process limits can't be applied.
 
 ## What's left to you
 
-- Keep the engine off the internet until sign-in exists.
+- Keep the engine on your own machine until sign-in exists, and
+  `IS_LOCAL=true` only there.
 - Change the development passwords in the `.env.example` files anywhere but
   your own machine.
 - Keep `runner.env` free of anything secret.

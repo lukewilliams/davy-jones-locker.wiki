@@ -7,15 +7,19 @@ The Library and the canvas menu list them by category. These run now:
 
 | Kind | Category | Runs | Does |
 |---|---|---|---|
-| [**DataIngest**](#dataingest) | Import | browser | reads a file into tables |
+| [**DataIngest**](#dataingest) | Import | browser | reads a file, geo files included, into tables |
 | [**SQLQuery**](#sqlquery) | Fetch | browser, or the server | a DuckDB SQL query, as a table |
 | [**PythonScript**](#pythonscript) | Modify | the server | a Python script with pandas |
 | [**JavaScript**](#javascript) | Modify | browser | a JavaScript function, in a sandbox |
-| [**DataExport**](#dataexport) | Export | browser | writes a table to a file you download |
+| [**DataExport**](#dataexport) | Export | browser | writes a table (or a geo file) you download |
 
 The others in the Library (3D Asset, HTTP Request, GeometryScript, HLSL,
 Network Fuse, Debug, DXF Import, Subnet) are placeholders for now. You can
-add and wire them, but running one says it "can't run yet".
+add and wire them, but running one says it "can't run yet". An app can add
+kinds of its own.
+
+What a kind does is at the top of Manage when one is selected, and shows
+when you hover its card in the Library.
 
 ## What every node has
 
@@ -26,6 +30,11 @@ In **Manage** (M):
 - **Name**: the label on the node.
 - **Output Name** (DataIngest, SQLQuery, PythonScript, JavaScript): renames
   what other nodes read, from `<id>_data` to `<id>_<output name>`.
+- **Input pins**, on its left: most kinds take any number of wires into one
+  pin. Some have named pins as well, for inputs with a role; hover one to see
+  what it's for. A **required** pin shows as a hollow red ring until
+  something is wired into it, and until then the node won't run: its face
+  and Manage say "Site: wire a node into this input first."
 - **Auto Run**: on unless you turn it off. **Execute Graph** (Flowgraphs, G)
   runs every node with it on.
 - **Run**: runs this node, and everything upstream of it first, in order.
@@ -118,10 +127,18 @@ when the node runs:
 |---|---|
 | CSV, TSV | one table |
 | JSON | one table |
-| GeoJSON | one table: a column per property, and the geometry as GeoJSON text |
-| Parquet | one table. A GeoParquet file keeps its geometry's CRS |
+| GeoJSON | one table: a column per property, and the geometry |
+| KML | a table per folder (one for a file without folders): each placemark's name, description and geometry |
+| Shapefile (.zip) | a table per shapefile in the zip, with its CRS from the `.prj` |
+| GeoPackage | a table per layer, each with its own CRS |
+| FlatGeobuf | one table |
+| Parquet | one table. A GeoParquet file's geometry keeps its CRS |
 | Excel (.xlsx) | a table per sheet. The first row is the column names; values, not formulas |
 | SQLite | a table per table |
+
+A geo file's geometry is a column called `geometry`, with its CRS: see
+[Geometry](#geometry). Holes, multi-part shapes and points are kept as they
+are.
 
 **File Type** starts as "From file name". Changing it reads the file again if
 you chose it this session, or asks you for it again if not.
@@ -144,6 +161,10 @@ database's `public` schema. `db.public.orders` names a database table in full.
 Server queries can only read: one `SELECT`, no files, and a time and memory
 limit.
 
+DuckDB's spatial functions (`ST_Transform`, `ST_Buffer`, `ST_Area_Spheroid`
+and the rest) work in both places, with the same results: see
+[Geometry](#geometry).
+
 ## PythonScript
 
 Runs on the server, so it needs one (the status bar is green). Each node
@@ -163,6 +184,11 @@ df[df["amount"] > 100].sort_values("amount")
 
 `print()` goes to the Terminal, and so does the error if it fails, showing
 your script's lines only. Ctrl+Enter in the editor saves and runs.
+
+Geometry arrives as a geopandas GeoDataFrame, with its CRS, if the server
+has geopandas; end with a GeoDataFrame and its geometry and CRS go on
+downstream. Without geopandas, geometry is WKB bytes, and comes back as
+bytes, not geometry.
 
 Scripts can import only the libraries the server has installed: pandas, numpy
 and pyarrow to start with. There's no `pip install`. Whoever runs the server
@@ -194,11 +220,14 @@ Writes a node wired into it to a file, which your browser downloads:
 
 | File Type | Notes |
 |---|---|
-| CSV, TSV, JSON | one table |
-| Parquet | one table. Geometry that came with its CRS (from a node the server runs, or a GeoParquet file) is written as GeoParquet, CRS included |
-| GeoJSON | needs a `geometry` column (GeoJSON text) |
-| Excel (.xlsx) | one table |
-| SQLite | every table the input has |
+| CSV, TSV, JSON | one table. Geometry is written as WKT, without its CRS |
+| Parquet | one table. Geometry is written as GeoParquet, CRS included |
+| GeoJSON | one table, in longitude and latitude: geometry in another CRS is transformed, and a column whose CRS isn't known is refused |
+| KML | every table the input has, as folders; longitude and latitude, as GeoJSON |
+| GeoPackage | every table, as layers, each keeping its CRS |
+| Shapefile (.zip) | every table, a shapefile each, keeping its CRS; one geometry column of one kind (points, lines or polygons) per table |
+| Excel (.xlsx) | one table. Geometry as WKT |
+| SQLite | every table the input has. Geometry as WKT |
 
 The type comes from **File Type**, or else the **Filename**'s extension, or
 else CSV. With several nodes wired in, **Input** says which to write: a
@@ -208,6 +237,55 @@ lists them).
 It downloads only when you run the DataExport node itself, not when it runs
 because something downstream of it did. It passes its input on unchanged, so
 you can keep wiring after it.
+
+## Geometry
+
+A geometry column carries its CRS in its type: `GEOMETRY('EPSG:7855')`. It
+keeps it through SQL (a column passed through keeps it, `ST_Transform` gives
+its target's, and mixing two CRSs in one function is refused), between the
+browser and the server, and into Python and files. Nothing assumes longitude
+and latitude: a shapefile without a `.prj` has no CRS, and says so.
+
+Coordinates are always x, y: longitude first, whatever the CRS's own axis
+order. So `ST_Transform(geometry, 'EPSG:7855')` needs nothing more, and the
+`_Spheroid` functions take longitude and latitude as they are.
+
+The Data panel shows a geometry column's types and CRS in its header, and
+each shape's type and area or length (`POLYGON · 1.75 ha`), with its WKT
+when you hover it.
+
+**Warnings.** A SQL node whose spatial SQL runs, but probably doesn't mean
+what it says, gets a warning: in the Terminal, in amber, and as a `!` on the
+node until it runs again.
+
+| Warning | Means | Do |
+|---|---|---|
+| … works in degrees | `ST_Area`, `ST_Length`, `ST_Distance`, `ST_Buffer` and the like on longitude and latitude measure in degrees | use the `_Spheroid` function it names, or `ST_Transform` to a projected CRS in metres first |
+| … changes datum: … only a null transformation | `ST_Transform` between two datums PROJ can only join by carrying the coordinates over unchanged (WGS 84 and GDA2020, say), so any real offset between them is lost. A GeoJSON or KML export from such a CRS too | fine if your data treats one as the other; otherwise transform from the data's own datum |
+| … a PROJ string with no datum | the target names an ellipsoid but no datum (`+proj=tmerc … +ellps=GRS80`), so no datum shift is applied | name the target in WKT or PROJJSON, which carry their datum, or transform to that datum's geographic CRS first |
+| … ST_FlipCoordinates … NaN | the `_Spheroid` functions take longitude first here, so flipped coordinates give NaN | drop `ST_FlipCoordinates` |
+| … is projected | a `_Spheroid` function given a projected CRS | use `ST_Area` or `ST_Length` on it as it is, or transform to its geographic CRS first |
+
+**Limits.** The ones you're most likely to meet (the
+[SEAMONSTER README's "Limits of files"](https://github.com/lukewilliams/davy-jones-locker/blob/main/seamonster/README.md#limits-of-files)
+lists them all):
+
+- In browser SQL, use `EPSG:4326`, not `OGC:CRS84`: the browser's spatial
+  functions fail on CRS84. GeoParquet's CRS84 is read as `EPSG:4326`.
+- A GeoPackage needs GDAL's feature counts to be read; saving it again with
+  QGIS or ogr2ogr adds them.
+- KML reads back names and descriptions only, not other fields.
+- KMZ and File Geodatabase aren't read. A shapefile must be zipped with its
+  `.shx` and `.dbf`.
+- GeoPackage export has no spatial index. Shapefiles hold one kind of
+  geometry, with 10-character field names and 254-byte text.
+- `ST_Transform(geometry, source, target)` returns geometry with no CRS: add
+  `ST_SetCRS` if it goes on to another node. A target built per row, or a
+  PROJ string, works only in that three-argument form.
+- No datum grids: a transformation that needs one uses PROJ's grid-free
+  choice, the same in the browser and on the server.
+- The server reads no files in SQL: read them with DataIngest and wire them
+  in.
 
 ## The AI assistant
 
