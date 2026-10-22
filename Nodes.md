@@ -12,9 +12,10 @@ The Library and the canvas menu list them by category. These run now:
 | [**PythonScript**](#pythonscript) | Modify | the server | a Python script with pandas |
 | [**JavaScript**](#javascript) | Modify | browser | a JavaScript function, in a sandbox |
 | [**DataExport**](#dataexport) | Export | browser | writes a table (or a geo file) you download |
+| [**Subnet**](#subnets) | Custom | wherever its nodes do | a graph of its own, run as one node |
 
 The others in the Library (3D Asset, HTTP Request, GeometryScript, HLSL,
-Network Fuse, Debug, DXF Import, Subnet) are placeholders for now. You can
+Network Fuse, Debug, DXF Import) are placeholders for now. You can
 add and wire them, but running one says it "can't run yet". An app can add
 kinds of its own.
 
@@ -286,6 +287,39 @@ lists them all):
   choice, the same in the browser and on the server.
 - The server reads no files in SQL: read them with DataIngest and wire them
   in.
+
+## Subnets
+
+A **Subnet** is a graph inside one node: build a step once (screen a site,
+clean a table), then use it like any node.
+
+- **Open it** by double-clicking it (or Enter, or **Open subnet** in Manage).
+  Its graph fills the canvas, with a breadcrumb after the app's name
+  (`Graph › Screening`). **Escape**, or a step of the breadcrumb, goes back
+  up.
+- **A new subnet** has one **Input** wired to one **Output**: it passes its
+  input straight through until you change it. Inside a subnet, the Library
+  and the canvas menu add Inputs and Outputs (under Subnet).
+- **Each Input is an input pin** on the subnet node, and each **Output** an
+  output, named by the node's ID, top to bottom. Wire a node into the pin,
+  and inside, the Input puts it out: read it as `<input id>_data`
+  (`site_data`). The topmost Output is the subnet's own output, read as
+  `<subnet id>_<output id>` (`screening_result`); other Outputs get pins of
+  their own, and `<subnet id>_<output id>` reads them too.
+- **Renaming an Input or Output** renames its pin, and wires follow. Code
+  that reads it by name inside isn't rewritten, so update that yourself.
+- **Running:** a subnet runs its whole graph. Running a node inside runs
+  just what it needs (the subnet's inputs first). An error says where it
+  started: `Screening › Classify: …`. Open the subnet to see each node's
+  status, Data and Terminal.
+- **Share one** to use the same graph in several places: in Manage, give it
+  a name and **Share**, then pick that name under **Graph** in another
+  Subnet node. Editing a shared subnet changes every use. **Graph > Its
+  own** gives a node its own copy instead.
+- Runs on the server (scheduled runs of a saved graph) run subnets the same
+  way.
+
+What's open isn't saved: reopening the page shows the top of the graph.
 
 ## The AI assistant
 
