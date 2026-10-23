@@ -232,7 +232,7 @@ app = create_app(title="engine-myapp")
 ```
 
 ```dockerfile
-FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.3.1
+FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.3.2
 COPY main.py ./
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3000"]
 ```

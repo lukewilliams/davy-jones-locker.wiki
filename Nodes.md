@@ -13,6 +13,7 @@ The Library and the canvas menu list them by category. These run now:
 | [**JavaScript**](#javascript) | Modify | browser | a JavaScript function, in a sandbox |
 | [**DataExport**](#dataexport) | Export | browser | writes a table (or a geo file) you download |
 | [**Subnet**](#subnets) | Custom | wherever its nodes do | a graph of its own, run as one node |
+| [**Loop**](#loops) | Custom | the browser, or the server when its nodes need it | a graph of its own, run once per row |
 
 The others in the Library (3D Asset, HTTP Request, GeometryScript, HLSL,
 Network Fuse, Debug, DXF Import) are placeholders for now. You can
@@ -320,6 +321,34 @@ clean a table), then use it like any node.
   way.
 
 What's open isn't saved: reopening the page shows the top of the graph.
+
+## Loops
+
+A **Loop** is a subnet run once per row: screen each site in a list, say. It
+opens, shares and wires like a [subnet](#subnets), and:
+
+- **Wire the table into its items pin.** Inside, the Input node `item` puts
+  out one row each run; any other Input puts out the same table every run.
+  A new Loop has `item` wired straight to an Output.
+- **Each Output gathers every run's rows,** with `_key` and `_iteration` in
+  front: `_key` is that row's value in **Key column** (or its row number),
+  and `_iteration` counts runs from 1. Runs that fail add no rows.
+- **`<loop id>_status`** says how each run went: a row per run, with its
+  status (completed, failed or skipped), the error and where it started,
+  how long it took, and how many rows each Output got.
+- **When a run fails**, it carries on with the rest (and warns how many
+  failed) or stops the loop. **Most runs** (1000) caps it: rows past that
+  aren't run, and it says so.
+- **While it runs,** the node counts: "Running… 37 / 500 · 2 failed".
+- **Where it runs:** in your browser, one run at a time, unless something
+  inside needs the server (Python, SQL over the server's tables). Then the
+  server runs the whole loop, **Runs at once** at a time (Python still runs
+  one at a time), and the node blinks its server dot.
+- **Run a node inside** to try it on the first row.
+
+Opened after a run, a loop shows its last run's nodes, or none when the
+server ran it: `status` is where to look. Running it again runs every row
+again.
 
 ## The AI assistant
 

@@ -85,6 +85,35 @@ node's geometry.
 
 (The Terminal was called the Console before SEAMONSTER 0.2, and its key was C.)
 
+## Terminal commands
+
+The bottom of the **Terminal** is a command field: press **~** (or `` ` ``)
+anywhere in the window to jump there, opening the Terminal if it's closed.
+Type a command and press Enter: it shows on the right in blue, and what it
+says under it. **f.Help** lists them all.
+
+- `f.` commands run in your browser: `f.Theme = "LUXDARK"` changes the look
+  (kept in this browser), `f.Security.DisconnectBackend` stops talking to
+  the server until `f.Security.EnableBackend` (even after a reload),
+  `f.Assistant.Disable` hides the AI assistant, `f.Terminal.Clear` empties
+  the log.
+- `b.` commands run on the server: the AI assistant's settings
+  (`b.LiteLLMURL`, `b.LiteLLMKey`, `b.Assistant.Model`,
+  `b.Assistant.Enabled`), over the server's own until it restarts, for
+  everyone using it; `b.Settings.Reset` forgets them. Only a server running
+  for local development accepts them.
+- **Typing:** as you type, the rest of the only match shows faintly: Tab or
+  Enter takes it. When several match, a list opens above the field: arrows
+  to move, Enter to pick, Right to go into a group (›) and Left back out. A
+  setting with fixed values (themes) lists them after `=`. Values go in
+  quotes (`"LUX"`), or are numbers, or true or false.
+- **Up and Down** bring back earlier commands. A key you typed comes back
+  without its value, and shows as •••• everywhere.
+- **Escape** goes back to the canvas.
+
+Settings you set are kept in this browser, where any script on the page
+could read them: fine on your own machine, not on a shared one.
+
 ## The status bar
 
 Bottom left says whether a server is there:
@@ -112,7 +141,8 @@ or Alt held.
 | Ctrl+Space | unlink or re-link the active panel; with none active, hide or restore all panels |
 | Delete, Backspace | delete the selected node or wire |
 | Enter | with a subnet selected: open it (see [Nodes](Nodes#subnets)) |
-| Escape | inside a subnet: back up a level |
+| Escape | inside a subnet: back up a level. In the command field: close its list, or go back to the canvas |
+| ~ or ` | focus the Terminal's command field |
 | Ctrl+Z / Cmd+Z | undo the last deletion |
 | Ctrl+Enter | in a node's SQL or code: run it (Python and JavaScript save first) |
 | Enter | in a field: commit it. In the Assistant field: send the request (Shift+Enter for a new line) |
