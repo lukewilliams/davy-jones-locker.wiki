@@ -120,9 +120,10 @@ Bottom left says whether a server is there:
 
 - **LIVE · connected to server** (green): the app's engine is reachable, so
   Python nodes, and SQL over the server's database, can run. **· LOCAL**
-  after its address means the engine is running for local development: it
-  signs no one in, and node kinds that run on it can reach the internet.
-  The Terminal says so too when it connects.
+  after its address means the engine is running for local development: node
+  kinds that run on it can reach the internet (and unless you signed in, it
+  signs no one in). The Terminal says so too when it connects. Your email
+  follows when the engine signed you in.
 - **backend not available, client execution only** (blue): everything that
   can still runs in your browser. Nodes that need the server say so.
 

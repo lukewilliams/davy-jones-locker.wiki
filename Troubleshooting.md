@@ -102,10 +102,36 @@ The browser reaches the engine through your app's address, at
 ## The engine
 
 **The engine won't start: "IS_LOCAL isn't true, so this engine counts as deployed…".**
-There's no sign-in yet, so the engine runs only for local development. Set
-`IS_LOCAL=true` in the `.env` beside your compose file (or the environment,
-without Docker) and start it again. See
-[Running the Engine](Running-the-Engine#1-start-it).
+A deployed engine needs sign-in. For local development, set `IS_LOCAL=true`
+in the `.env` beside your compose file (or the environment, without Docker)
+and start it again ([Running the Engine](Running-the-Engine#1-start-it));
+anywhere else, set up [sign-in](Running-the-Engine#5-sign-in).
+
+**The engine won't start: "IDENTITY=oidc needs …" or "Sign-in needs ALLOWED_USERS…".**
+Sign-in's settings are incomplete: the message names what's missing. Outside
+local development, `OIDC_DISCOVERY_URL` and `PUBLIC_URL` must be https.
+
+**Opening the app goes to sign-in, then "Sign-in didn't work" or "didn't finish".**
+- "started more than 10 minutes ago, or in another browser": try again from
+  the app. If it keeps happening, the sign-in cookie isn't coming back: check
+  `PUBLIC_URL` is the address the browser uses (its path too), and that a
+  `PUBLIC_URL` starting `https` isn't being reached over plain http.
+- "another issuer": `OIDC_DISCOVERY_URL` names a provider address for many
+  tenants or organisations; use your own's.
+- "The sign-in provider didn't accept this sign-in": the client secret is
+  wrong, or the provider doesn't have `PUBLIC_URL/auth/callback` as the
+  client's redirect address.
+
+**"… isn't allowed to use this engine."**
+`ALLOWED_USERS` doesn't name that address or any of its groups. The address
+it matches is the `email` claim, or `preferred_username` without one (set
+`OIDC_EMAIL_CLAIM` to choose). Its sign-out link lets you sign in as someone
+else.
+
+**The status bar stays blue, and the app doesn't go to sign-in.**
+The app goes to sign-in at most once a minute, so a sign-in that keeps
+failing can't loop. Reload the page; `f.Security.WhoAmI` in the Terminal
+says whether you're signed in.
 
 **Compose stops with "refers to undefined network outside-…".**
 `IS_LOCAL` must be exactly `true` or `false` (lower case): compose builds

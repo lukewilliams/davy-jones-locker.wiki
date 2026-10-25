@@ -7,27 +7,48 @@ To report a problem, use
 not a public issue. [SECURITY.md](https://github.com/lukewilliams/davy-jones-locker/blob/main/SECURITY.md)
 has what's in scope.
 
-## Not done yet: sign-in
+## Sign-in
 
-**The engine has no sign-in, so it runs only for local development.** It
-starts only with `IS_LOCAL=true` (see
-[Running the Engine](Running-the-Engine#1-start-it)); without it, it counts
-as deployed, which needs sign-in, and refuses to start. With it, it says so:
-a warning in its log, `"local": true` from `/health`, and LOCAL in the app's
-status bar.
+**A deployed engine signs people in, and serves only those you name.**
+Without `IS_LOCAL=true` it counts as deployed, and refuses to start until
+sign-in is set up ([Running the Engine](Running-the-Engine#5-sign-in)): an
+OpenID Connect provider, or a proxy in front that says who people are.
+Then:
 
-In local development, anyone who can reach the engine can:
+- Every request but the health check needs someone signed in whom
+  `ALLOWED_USERS` names. Someone signed in but not named is refused, and
+  gets no session.
+- Signing in is the engine's: it's the OIDC client, its secret stays in its
+  `.env`, and it checks the ID token's signature, issuer, audience, expiry
+  and nonce. The browser gets an encrypted cookie the page can't read
+  (httpOnly), and no token. Nothing about sign-in goes in localStorage.
+- Every request that changes something must carry a header (`X-Requested-By`)
+  that a page on another site can't add, so a site you visit can't act for
+  you.
+- Each person's `b.` settings (the assistant's key, say) are theirs, saved
+  in the engine's database encrypted, and used only for their requests.
+  Jobs are their starter's.
+
+Sign-in lasts `SESSION_HOURS` (8). Signing out ends it in that browser; a
+copied cookie keeps working until then, unless `SECRET_KEY` changes, which
+signs everyone out. Machines (a scheduler running saved graphs) can't sign
+in yet, so with sign-in on they're refused like anyone else.
+
+**Local development** (`IS_LOCAL=true`) may sign no one in, and does unless
+`IDENTITY` says otherwise. It says so: a warning in its log, `"local": true`
+from `/health`, and LOCAL in the app's status bar. Then anyone who can reach
+the engine can:
 
 - run Python and SQL on it, and so read whatever the reader role can read in
   your database
 - use its AI assistant, and so spend its LiteLLM key's budget
 - run the app's own node kinds, which can reach the internet (below)
 
-The engine refuses every request from its own sandboxes (the runner and the
-node worker), so code running there can't use it.
+Run such an engine on your own machine. Don't put it on a network others
+use, or on the internet, even behind an unguessable address.
 
-Run it on your own machine. Don't put it on a network others use, or on the
-internet, even behind an unguessable address.
+The engine refuses every request from its own sandboxes (the runner and the
+node worker), so code running there can't use it, signed in or not.
 
 ## The browser
 
@@ -112,8 +133,12 @@ the engine's settings allow.
 
 ## What's left to you
 
-- Keep the engine on your own machine until sign-in exists, and
-  `IS_LOCAL=true` only there.
+- Set up sign-in anywhere but your own machine, and `IS_LOCAL=true` only
+  there. Keep `SECRET_KEY` and the OIDC client secret in the engine's
+  `.env`, and make `ALLOWED_USERS` as narrow as it can be.
+- With a proxy signing people in (`IDENTITY=header`), make sure the engine
+  can be reached only through it, and that it replaces any identity headers
+  the browser sends.
 - Change the development passwords in the `.env.example` files anywhere but
   your own machine.
 - Keep `runner.env` free of anything secret.

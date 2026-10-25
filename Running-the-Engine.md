@@ -14,11 +14,11 @@ Every setting is in the
 [engine README](https://github.com/lukewilliams/davy-jones-locker/blob/main/davy-jones-locker/engine/README.md)
 and the `.env.example` files. This page walks through setting it up.
 
-> **There's no sign-in yet, so the engine runs only for local development.**
-> It starts only with `IS_LOCAL=true`, and then anyone who can reach it can
-> use it, including the assistant's budget, and your node kinds can reach
-> the internet. Run it on your own machine only. See the
-> [Security Model](Security-Model).
+> **Local development signs no one in.** With `IS_LOCAL=true` and no sign-in
+> set up, anyone who can reach the engine can use it, including the
+> assistant's budget, and your node kinds can reach the internet: run it on
+> your own machine only. Anywhere else, set up [sign-in](#5-sign-in) first;
+> the engine won't start without it. See the [Security Model](Security-Model).
 
 ## 1. Start it
 
@@ -34,8 +34,8 @@ docker compose -f davy-jones-locker/compose.yaml up -d --build
 The first file is compose's own: it holds `IS_LOCAL=true`, which compose
 passes to the engine and uses to give the node worker its way out. It must
 be exactly `true` or `false`; anything else stops compose with "undefined
-network outside-…". Without it the engine refuses to start: a deployed
-engine needs sign-in, which doesn't exist yet. (Running the engine without
+network outside-…". Without it the engine counts as deployed, and refuses
+to start until [sign-in](#5-sign-in) is set up. (Running the engine without
 Docker, set `IS_LOCAL=true` in the environment.)
 
 Check it answers:
@@ -177,6 +177,72 @@ extra_hosts:
   - "host.docker.internal:host-gateway"
 ```
 
+## 5. Sign in
+
+Anywhere but your own machine, the engine signs people in, and serves only
+those you name. Pick a provider with `IDENTITY` in the engine's `.env`:
+
+- **`oidc`**: any OpenID Connect provider, hosted or your own. Register the
+  engine there as a web application (a confidential client) whose redirect
+  address is your engine's public address plus `/auth/callback`.
+- **`header`**: a proxy in front of the engine signs people in and tells the
+  engine who they are in headers.
+
+For OIDC:
+
+```
+IDENTITY=oidc
+ALLOWED_USERS=*@example.com
+PUBLIC_URL=https://myapp.example.com/engines/engine
+SECRET_KEY=<48 random characters>
+OIDC_DISCOVERY_URL=https://<your provider>/.well-known/openid-configuration
+OIDC_CLIENT_ID=<the engine's client ID there>
+OIDC_CLIENT_SECRET=<its secret>
+```
+
+- `ALLOWED_USERS` is who may use it: email patterns (`*@example.com`, or one
+  address) and groups (`group:<id>`), comma-separated.
+- `PUBLIC_URL` is where browsers reach the engine: your app's address plus
+  `/engines/<service>`.
+- `SECRET_KEY` encrypts the sign-in cookie and everyone's saved `b.`
+  settings. Make one with
+  `python -c "import secrets; print(secrets.token_urlsafe(48))"`, and keep
+  it: changing it signs everyone out and loses their saved settings.
+
+Opening the app then goes to your provider to sign in, and comes back. The
+status bar shows your email after the server's address, and
+`f.Security.SignOut` in the Terminal signs you out. Someone `ALLOWED_USERS`
+doesn't name sees "isn't allowed to use this engine". Each person's `b.`
+settings are their own, kept in the engine's database.
+
+For a proxy (`IDENTITY=header`), the engine README's "Sign-in" has the header
+names and how the engine knows the headers came from your proxy (a shared
+secret, or its address). The proxy must replace any of those headers a
+browser sends.
+
+**To try it on your own machine**, engine-shared's identity-mock is a
+provider that signs in whoever you say you are:
+
+```
+docker compose -f davy-jones-locker/engine-shared/compose.yaml --profile identity up -d --build --wait
+```
+
+then, with `IS_LOCAL=true` still set:
+
+```
+IDENTITY=oidc
+ALLOWED_USERS=*@example.com
+PUBLIC_URL=http://localhost:8080/engines/engine
+SECRET_KEY=<48 random characters>
+OIDC_DISCOVERY_URL=http://identity-mock:3000/.well-known/openid-configuration
+OIDC_CLIENT_ID=engine-dev
+OIDC_CLIENT_SECRET=engine-dev-secret
+```
+
+(the engine joins the `shared` network, as for the database). Recreate the
+engine (`docker compose ... up -d --force-recreate engine`) after changing
+`.env`.
+
 ## Python libraries
 
 Scripts can import pandas, numpy and pyarrow, and nothing else, until you add
@@ -232,7 +298,7 @@ app = create_app(title="engine-myapp")
 ```
 
 ```dockerfile
-FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.3.2
+FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.4.0
 COPY main.py ./
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3000"]
 ```

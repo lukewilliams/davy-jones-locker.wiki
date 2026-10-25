@@ -25,8 +25,9 @@ It's two products, each built on the one before:
 then [Running the Engine](Running-the-Engine) for Python and database SQL.
 
 **You're running an engine:** read the [Security Model](Security-Model)
-first. There's no sign-in yet, so the engine runs only for local development
-(`IS_LOCAL=true`), on your own machine: it won't start otherwise.
+first. Anywhere but your own machine, the engine signs people in
+([Running the Engine](Running-the-Engine#5-sign-in)); it won't start
+otherwise.
 
 **Something's not working:** [Troubleshooting](Troubleshooting).
 
