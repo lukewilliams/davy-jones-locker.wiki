@@ -47,6 +47,15 @@ the engine can:
 Run such an engine on your own machine. Don't put it on a network others
 use, or on the internet, even behind an unguessable address.
 
+So that a web page can't use it either, an engine that signs no one in
+answers only to this machine's names: `localhost` (and `*.localhost`),
+`127.0.0.1`, `::1`, its `PUBLIC_HOST`, and any you add to
+`LOCAL_ALLOWED_HOSTS`. Anything else gets a 403. That stops DNS rebinding: a
+page on another site points a name of its own at `127.0.0.1`, and then calls
+your engine as if it were that site. KRAKEN's compose file also binds the
+app to `127.0.0.1` (its `APP_BIND`), so other machines on your network can't
+reach it.
+
 The engine refuses every request from its own sandboxes (the runner and the
 node worker), so code running there can't use it, signed in or not.
 
@@ -134,7 +143,8 @@ the engine's settings allow.
 ## What's left to you
 
 - Set up sign-in anywhere but your own machine, and `IS_LOCAL=true` only
-  there. Keep `SECRET_KEY` and the OIDC client secret in the engine's
+  there. Publish an app that signs no one in on `127.0.0.1` only, as
+  KRAKEN's compose file does. Keep `SECRET_KEY` and the OIDC client secret in the engine's
   `.env`, and make `ALLOWED_USERS` as narrow as it can be.
 - With a proxy signing people in (`IDENTITY=header`), make sure the engine
   can be reached only through it, and that it replaces any identity headers

@@ -124,8 +124,9 @@ local development, `OIDC_DISCOVERY_URL` and `PUBLIC_URL` must be https.
 
 **"… isn't allowed to use this engine."**
 `ALLOWED_USERS` doesn't name that address or any of its groups. The address
-it matches is the `email` claim, or `preferred_username` without one (set
-`OIDC_EMAIL_CLAIM` to choose). Its sign-out link lets you sign in as someone
+it matches is the `email` claim, or the claim `OIDC_EMAIL_CLAIM` names (a
+provider with no `email`, such as some company directories, may need
+`OIDC_EMAIL_CLAIM=preferred_username`). Its sign-out link lets you sign in as someone
 else.
 
 **The status bar stays blue, and the app doesn't go to sign-in.**
