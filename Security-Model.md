@@ -42,7 +42,8 @@ the engine can:
 - run Python and SQL on it, and so read whatever the reader role can read in
   your database
 - use its AI assistant, and so spend its LiteLLM key's budget
-- run the app's own node kinds, which can reach the internet (below)
+- run the app's own node kinds, which can reach the internet if
+  `NODE_NETWORK=open` (below)
 
 Run such an engine on your own machine. Don't put it on a network others
 use, or on the internet, even behind an unguessable address.
@@ -125,11 +126,12 @@ never runs in the engine: a node worker runs it, in a container like the
 runner's, with no secrets, a read-only filesystem and no capabilities. Each
 run is a process of its own, stopped at its kind's time limit.
 
-**Network:** in local development (`IS_LOCAL=true`), the app's compose file
-gives the node worker a way out to the internet, so kinds can call web
-services, with no list of allowed hosts. Otherwise it has none. Once there's
-sign-in, a deployed worker will get its way out through a proxy, to hosts
-the engine's settings allow.
+**Network:** by default the node worker reaches the engine and nothing else,
+in local development too. With `NODE_NETWORK=open` in compose's `.env`, the
+app's compose file gives it a way out to the internet, so kinds can call web
+services, with no list of allowed hosts. That's for local development only:
+with `IS_LOCAL` false, the engine won't start. On a deployed engine, signed
+in or not, a kind can't reach the internet.
 
 ## Secrets
 

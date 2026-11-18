@@ -13,7 +13,8 @@ The panels stay where they are while the canvas moves.
   clicked.
 - Drag a card from the **Library** panel (L) onto the canvas.
 - Drag a wire out of a node's output pin and drop it on empty canvas. The
-  same menu opens, and the node you choose arrives already wired in.
+  node categories open there, and the node you choose arrives already wired
+  in.
 
 **Wiring:** drag from an output pin (right side) to an input pin (left
 side). Wires only go downstream: you can't wire a node back into anything it
@@ -24,7 +25,9 @@ clicking the canvas deselects it. The **Manage** panel shows the selected
 node.
 
 **Deleting:** press Delete or Backspace, or right-click and choose Delete. A
-node takes its wires with it. Ctrl+Z (Cmd+Z on a Mac) undoes deletions, most
+node takes its wires with it. **Clear graph** on the canvas's right-click
+menu deletes everything on the canvas (inside a subnet, just the subnet's)
+in one go. Ctrl+Z (Cmd+Z on a Mac) undoes deletions, most
 recent first. Deleting is the only edit that can be undone, so take care
 editing code.
 
@@ -96,12 +99,13 @@ says under it. **f.Help** lists them all.
   (kept in this browser), `f.Security.DisconnectBackend` stops talking to
   the server until `f.Security.EnableBackend` (even after a reload),
   `f.Assistant.Disable` hides the AI assistant, `f.Terminal.Clear` empties
-  the log.
+  the log, `f.Graph.Clear` clears the canvas as the menu's Clear graph does.
 - `b.` commands run on the server: the AI assistant's settings
   (`b.LiteLLMURL`, `b.LiteLLMKey`, `b.Assistant.Model`,
-  `b.Assistant.Enabled`), over the server's own until it restarts, for
-  everyone using it; `b.Settings.Reset` forgets them. Only a server running
-  for local development accepts them.
+  `b.Assistant.Enabled`), over the server's own. On a server that signs you
+  in they're yours, saved on the server for next time. On one that signs no
+  one in (local development) they're for everyone using it, until it
+  restarts. `b.Settings.Reset` forgets them.
 - **Typing:** as you type, the rest of the only match shows faintly: Tab or
   Enter takes it. When several match, a list opens above the field: arrows
   to move, Enter to pick, Right to go into a group (›) and Left back out. A
@@ -140,6 +144,7 @@ or Alt held.
 |---|---|
 | T, L, G, D, M | open, bring forward or close that panel (P for the Map panel, in an app that has one) |
 | Ctrl+Space | unlink or re-link the active panel; with none active, hide or restore all panels |
+| Space, held | drag to pan the canvas |
 | Delete, Backspace | delete the selected node or wire |
 | Enter | with a subnet selected: open it (see [Nodes](Nodes#subnets)) |
 | Escape | inside a subnet: back up a level. In the command field: close its list, or go back to the canvas |

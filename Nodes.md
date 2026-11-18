@@ -16,9 +16,12 @@ The Library and the canvas menu list them by category. These run now:
 | [**Loop**](#loops) | Custom | the browser, or the server when its nodes need it | a graph of its own, run once per row |
 
 The others in the Library (3D Asset, HTTP Request, GeometryScript, HLSL,
-Network Fuse, Debug, DXF Import) are placeholders for now. You can
-add and wire them, but running one says it "can't run yet". An app can add
-kinds of its own.
+Network Fuse, Debug, DXF Import) are placeholders. You can
+add and wire them, but running one says they "have nothing to run them". An app can add
+kinds of its own: in the browser
+([SEAMONSTER README's "Defining node kinds"](https://github.com/lukewilliams/davy-jones-locker/blob/main/seamonster/README.md#defining-node-kinds)),
+or in Python on the engine
+([engine README's "The app's node kinds"](https://github.com/lukewilliams/davy-jones-locker/blob/main/davy-jones-locker/engine/README.md#the-apps-node-kinds)).
 
 What a kind does is at the top of Manage when one is selected, and shows
 when you hover its card in the Library.
@@ -159,7 +162,8 @@ from the server's database, and Manage names the tables it's going there for.
 See [Where Your Data Goes](Where-Your-Data-Goes#sql-decides-for-itself).
 
 On the server, plain names look in the wired inputs first, then in the
-database's `public` schema. `db.public.orders` names a database table in full.
+database's `public` schema. `db.public.orders` names a database table in full,
+and a table in any other schema needs its full name: `db.reporting.posts`.
 Server queries can only read: one `SELECT`, no files, and a time and memory
 limit.
 

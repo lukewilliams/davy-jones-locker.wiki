@@ -16,8 +16,8 @@ and the `.env.example` files. This page walks through setting it up.
 
 > **Local development signs no one in.** With `IS_LOCAL=true` and no sign-in
 > set up, anyone who can reach the engine can use it, including the
-> assistant's budget, and your node kinds can reach the internet: run it on
-> your own machine only. Anywhere else, set up [sign-in](#5-sign-in) first;
+> assistant's budget (and with `NODE_NETWORK=open`, your node kinds can
+> reach the internet): run it on your own machine only. Anywhere else, set up [sign-in](#5-sign-in) first;
 > the engine won't start without it. See the [Security Model](Security-Model).
 
 ## 1. Start it
@@ -31,12 +31,15 @@ cp davy-jones-locker/engine/runner.env.example davy-jones-locker/engine/runner.e
 docker compose -f davy-jones-locker/compose.yaml up -d --build
 ```
 
-The first file is compose's own: it holds `IS_LOCAL=true`, which compose
-passes to the engine and uses to give the node worker its way out. It must
-be exactly `true` or `false`; anything else stops compose with "undefined
-network outside-…". Without it the engine counts as deployed, and refuses
+The first file is compose's own. It holds `IS_LOCAL=true`, which compose
+passes to the engine: without it the engine counts as deployed, and refuses
 to start until [sign-in](#5-sign-in) is set up. (Running the engine without
-Docker, set `IS_LOCAL=true` in the environment.)
+Docker, set `IS_LOCAL=true` in the environment.) It also holds
+`NODE_NETWORK=none`: the node worker reaches the engine and nothing else.
+Set it to `open` if your node kinds call web services; that's for local
+development only, and the engine won't start with it otherwise. Each must be
+exactly one of its two values; anything else stops compose with "undefined
+network outside-…" or the engine with a message saying why.
 
 Check it answers:
 
@@ -92,11 +95,13 @@ location /engines/engine/ {
 The status bar, bottom left, turns green ("LIVE · connected to server … ·
 LOCAL") once the app can reach it.
 
-**Serve DuckDB's spatial extension** too, from your app: geo files and
-spatial SQL need it, and it's 24 MB (6 MB gzipped), so the app serves it
-rather than every browser fetching it from DuckDB. The shell's package has a
-command that fetches it into a folder; with Vite, run it before `dev` and
-`build` in your app's `package.json`:
+**Serve DuckDB's extensions** too, from your app: Parquet (and every table
+from the engine), JSON, Excel, time zones, geo files and spatial SQL need
+them. The browser's DuckDB loads them from your app, not from DuckDB's
+servers (a query's own requests elsewhere are stopped only by your page's
+Content-Security-Policy). The shell's package has a command that fetches them into a folder
+(35 MB, 9 MB gzipped); with Vite, run it before `dev` and `build` in your
+app's `package.json`:
 
 ```json
 "scripts": {
@@ -106,11 +111,14 @@ command that fetches it into a folder; with Vite, run it before `dev` and
 }
 ```
 
-and leave `public/duckdb-extensions/` out of git. Serve the `.gz` copies if
+and leave `public/duckdb-extensions/` out of git (in the app folder's
+`.gitignore`; from the repository root's, `**/public/duckdb-extensions/`,
+since a pattern with a slash in the middle matches only beside its own
+`.gitignore`). Serve the `.gz` copies if
 your server can, and a missing file as a 404 rather than your app's page
 (the [shell README's "DuckDB's extensions"](https://github.com/lukewilliams/davy-jones-locker/blob/main/davy-jones-locker/README.md#duckdbs-extensions)
-has an nginx block). Without it everything else works, and a geo file or a
-spatial query says where it looked for the extension.
+has an nginx block). Without them, CSV and plain SQL work, and anything else
+says which extension it needs and where it looked.
 
 ## 3. Add a database
 
@@ -125,6 +133,8 @@ roles:
 
 SQL nodes read through the reader. Without `QUERY_DATABASE_URL` they'd use the
 owner, which can also read the engine's own tables, so set both.
+Without either, there's no database to read: a query naming `db` fails,
+saying the engine has no query database.
 
 **For development**, engine-shared runs a Postgres with both roles made:
 
@@ -149,7 +159,9 @@ make the same database and roles, then set the two URLs.
 **Your data** goes in the database's `public` schema. A SQL node then reads it
 by name: `SELECT * FROM orders`, or `db.public.orders` in full. Tables made
 by the owner or the superuser are readable by the reader automatically; for
-anyone else's, `GRANT SELECT ON <table> TO engine_reader`.
+anyone else's, `GRANT SELECT ON <table> TO engine_reader`. Data in another
+schema is read by its full name, `db.reporting.posts`, once the reader has
+`USAGE` on the schema and `SELECT` on its tables.
 
 ## 4. Set up the AI assistant
 
@@ -298,7 +310,7 @@ app = create_app(title="engine-myapp")
 ```
 
 ```dockerfile
-FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.4.0
+FROM ghcr.io/lukewilliams/davy-jones-locker-engine:0.5.0
 COPY main.py ./
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3000"]
 ```
@@ -320,3 +332,8 @@ For working on the engine itself, [CONTRIBUTING.md](https://github.com/lukewilli
 runs both halves with uvicorn. There's no container around the runner then,
 and on macOS and Windows some of its limits don't apply, so use it for
 development only.
+
+Start the engine with `TZ=UTC`, as CONTRIBUTING.md's command does. Without
+it, the engine takes its machine's time zone, so a `TIMESTAMPTZ`'s date parts
+and casts (`hour()`, `::DATE`) can differ from the browser's, which runs in
+UTC as the engine's image does.

@@ -22,7 +22,11 @@ It's two products, each built on the one before:
 
 **You're building an app:** start with the
 [README's Getting started](https://github.com/lukewilliams/davy-jones-locker#getting-started),
-then [Running the Engine](Running-the-Engine) for Python and database SQL.
+then [Building an App](Building-an-App) for what you can make your own,
+[Widgets](Widgets) for SEAMONSTER's other widgets, and
+[Running the Engine](Running-the-Engine) for Python and database SQL.
+[KRAKEN](https://github.com/lukewilliams/davy-jones-locker/blob/main/kraken/README.md),
+the example app, is a whole app set up the way yours would be.
 
 **You're running an engine:** read the [Security Model](Security-Model)
 first. Anywhere but your own machine, the engine signs people in

@@ -14,8 +14,8 @@ in), and the app can't reach one. If you meant it to run in your browser,
 check Manage: it names the tables it's looking for on the server. A typo in a
 table name counts. See [Where Your Data Goes](Where-Your-Data-Goes#sql-decides-for-itself).
 
-**"… nodes can't run yet."**
-That kind is a placeholder so far. [Nodes](Nodes#the-kinds) lists the kinds
+**"… nodes have nothing to run them."**
+That kind is a placeholder: nothing runs it. [Nodes](Nodes#the-kinds) lists the kinds
 that run.
 
 **A node is Stale.**
@@ -82,15 +82,20 @@ resolve: {
 },
 ```
 
+If your app has the Map panel, add `'leaflet'` too: it's an optional peer
+that the Map widget imports, so a linked SEAMONSTER can otherwise bring a
+second copy.
+
 **My change to SEAMONSTER doesn't show in my app.**
 Apps use each package's built `dist/`. Run `npm run build` in `seamonster/`,
 then in `davy-jones-locker/app/`, then your app.
 
-**"This query needs DuckDB's spatial extension, which isn't at …".**
-Your app doesn't serve the extension, or not at that address. See
+**"This query needs DuckDB's … extension, which isn't at …".**
+Your app doesn't serve that extension (spatial, parquet, json, icu or
+excel), or not at that address. See
 [Running the Engine](Running-the-Engine#2-point-your-app-at-it): the
-`davy-jones-locker-extensions` command fetches it, and a missing file should
-be a 404, not your app's page.
+`davy-jones-locker-extensions` command fetches them all, and a missing file
+should be a 404, not your app's page.
 
 **The status bar stays blue with the engine running.**
 The browser reaches the engine through your app's address, at
@@ -135,8 +140,8 @@ failing can't loop. Reload the page; `f.Security.WhoAmI` in the Terminal
 says whether you're signed in.
 
 **Compose stops with "refers to undefined network outside-…".**
-`IS_LOCAL` must be exactly `true` or `false` (lower case): compose builds
-the node worker's network name from it.
+`NODE_NETWORK` must be exactly `none` or `open` (lower case): compose
+builds the node worker's network name from it.
 
 **My `.env` change had no effect.**
 `docker compose restart` doesn't read `.env` again. Recreate the container:
@@ -146,6 +151,14 @@ the node worker's network name from it.
 There's no database, or the engine can't reach it. Set `DATABASE_URL` and
 check the database is up. With engine-shared, uncomment the `shared` network
 lines in `compose.yaml` so the engine can reach it.
+
+**A SQL node fails: "This query reads db.…, but the engine has no query database…".**
+The query names a table in `db`, and neither `QUERY_DATABASE_URL` nor
+`DATABASE_URL` is set, so the engine has no database to read it from. Set
+them in the engine's `.env` and recreate the engine
+([Add a database](Running-the-Engine#3-add-a-database)), or wire the table in
+as an input. A plain name such as `orders` that isn't an input fails with
+DuckDB's own message, that `orders` does not exist.
 
 **Postgres won't start: port 5432 is in use.**
 Something else already has it, usually another Postgres. Set
@@ -197,6 +210,11 @@ If the Docker engine runs inside WSL and the `docker` CLI on Windows (over
   them off until WSL restarts. Stop containers through Docker.
 
 ## Running the engine without Docker
+
+**A time's hour or date differs between the browser and the engine.** The
+engine was started outside Docker without `TZ=UTC`, so it uses its machine's
+time zone while the browser uses UTC. Start it with `TZ=UTC`
+([Running it without Docker](Running-the-Engine#running-it-without-docker)).
 
 **Python scripts aren't memory-limited on macOS.** macOS refuses the limit,
 so the runner skips it. On Windows no process limits apply at all. That's
